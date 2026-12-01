@@ -62,7 +62,7 @@ async function loadMachines() {
     }
   });
   setText("machine-nav-count", machines.length);
-  setText("load", number(freshLoad, 1));
+  setText("load", freshCount ? number(freshLoad, 1) : "—");
   setText("cutting", validStatuses.RUNNING);
   setText("idle", validStatuses.IDLE);
   setText("offline", validStatuses.OFFLINE);
