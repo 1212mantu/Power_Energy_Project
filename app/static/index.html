@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101c2e">
+  <title>Unit-2 | Power &amp; Energy Monitor</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#overview" aria-label="Power Monitor dashboard">
+      <span class="brand-mark"><b>P</b><i>+</i></span>
+      <span><strong>Power Monitor</strong><small>UNIT-2 · MACHINE SHOP</small></span>
+    </a>
+    <div class="topbar-right">
+      <span id="data-mode" class="data-mode">Connecting to local database…</span>
+      <span class="local-pill"><i></i> LOCAL SYSTEM</span>
+      <span id="clock" class="clock">IST</span>
+      <button class="icon-button" onclick="refreshDashboard()" aria-label="Refresh dashboard" title="Refresh dashboard">↻</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Dashboard navigation">
+      <p class="nav-caption">WORKSPACE</p>
+      <nav class="main-nav">
+        <a class="nav-link active" href="#overview"><span class="nav-icon">▦</span>Overview</a>
+        <a class="nav-link" href="#machines"><span class="nav-icon">▤</span>Machines<span id="machine-nav-count" class="nav-count">12</span></a>
+        <a class="nav-link" href="#energy"><span class="nav-icon">⌁</span>Energy reports</a>
+        <a class="nav-link" href="#alerts"><span class="nav-icon">◉</span>Alerts<span id="alert-nav-count" class="nav-count">0</span></a>
+        <a class="nav-link" href="#faults"><span class="nav-icon">⚡</span>Meter health</a>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <section class="tariff-card" aria-label="Time of day tariff">
+        <div class="tariff-card-title"><span>IST</span><strong>Time of day tariff</strong></div>
+        <div class="mini-tariff"><span><i class="tariff-dot normal-dot"></i>Normal <small>06–18</small></span><b>₹8.00</b></div>
+        <div class="mini-tariff"><span><i class="tariff-dot peak-dot"></i>Peak <small>18–22</small></span><b>₹10.50</b></div>
+        <div class="mini-tariff"><span><i class="tariff-dot offpeak-dot"></i>Off-peak <small>22–06</small></span><b>₹6.00</b></div>
+        <small class="tariff-unit">per kWh · INR</small>
+      </section>
+      <div class="sidebar-foot"><span class="status-light"></span><span>Plant network<br><small>Local data service</small></span></div>
+    </aside>
+
+    <main class="main-content">
+      <section id="overview" class="page-section">
+        <div class="page-heading">
+          <div><p class="eyebrow">OPERATIONS OVERVIEW</p><h1>Power &amp; machine activity</h1><p class="subheading">A clear view of production load and energy use across Unit-2.</p></div>
+          <button class="button button-quiet" onclick="refreshDashboard()"><span class="refresh-icon">↻</span>Refresh data</button>
+        </div>
+        <div id="data-notice" class="data-notice" hidden></div>
+
+        <div class="kpis" aria-label="Plant key performance indicators">
+          <article class="kpi kpi-load"><div class="kpi-label">Fresh reported load <span class="kpi-symbol">↗</span></div><div class="kpi-value"><span id="load">—</span><small>kW</small></div><div id="freshness" class="kpi-foot">Waiting for meter data</div></article>
+          <article class="kpi"><div class="kpi-label">Energy in selected report</div><div class="kpi-value"><span id="report-energy">—</span><small>kWh</small></div><div class="kpi-foot">Event-time interval total</div></article>
+          <article class="kpi"><div class="kpi-label">Estimated electricity cost</div><div class="kpi-value kpi-currency" id="report-cost">—</div><div class="kpi-foot">Time-of-day tariff · INR</div></article>
+          <article class="kpi"><div class="kpi-label">Running machines</div><div class="kpi-value"><span id="cutting">—</span><small>of 12</small></div><div class="kpi-foot"><span class="dot dot-green"></span><span id="idle">—</span> idle · <span id="offline">—</span> offline · <span id="fault-count">—</span> fault</div></article>
+        </div>
+
+        <div class="overview-strip">
+          <div><span class="strip-label">Open alerts</span><strong id="open-alerts">—</strong><small id="alert-foot">Loading alert feed</small></div>
+          <div><span class="strip-label">Fault readings in report</span><strong id="report-faults">—</strong><small>Preserved outside energy totals</small></div>
+          <div><span class="strip-label">Counter resets</span><strong id="report-resets">—</strong><small>Estimated, never negative</small></div>
+          <div><span class="strip-label">Last refresh</span><strong id="last-refresh">—</strong><small>Automatic refresh every 15 seconds</small></div>
+        </div>
+      </section>
+
+      <section id="machines" class="page-section section-block">
+        <div class="section-title"><div><p class="eyebrow">FLOOR STATUS</p><h2>Machine status by cell</h2><p id="machine-summary" class="section-subtitle">Status reflects the latest event-time sample and its freshness.</p></div><div class="legend"><span><i class="dot dot-green"></i>Running</span><span><i class="dot dot-amber"></i>Idle</span><span><i class="dot dot-slate"></i>Offline</span><span><i class="dot dot-red"></i>Fault</span></div></div>
+        <div id="cells" class="cell-grid"><div class="empty-card">Loading all 12 machine cards…</div></div>
+      </section>
+
+      <section id="energy" class="page-section section-block">
+        <div class="section-title"><div><p class="eyebrow">ENERGY ACCOUNTING</p><h2>Shift energy &amp; cost</h2><p class="section-subtitle">Cell totals and tariff allocation for the selected period.</p></div><span class="section-note">All report times in IST · Shift C belongs to its start date</span></div>
+        <div class="report-controls"><label>From <input id="start" value="2026-11-10T06:00:00+05:30"></label><label>To <input id="end" value="2026-11-11T06:00:00+05:30"></label><button class="button button-primary" onclick="loadReport()">Run report</button></div>
+        <div class="energy-layout">
+          <article class="panel chart-panel"><div class="panel-heading"><div><h3>Energy by shift and cell</h3><p>Stacked kWh totals from the selected report</p></div><span class="chart-unit">kWh</span></div><div id="energy-chart" class="chart-wrap"><p class="muted">Loading report data…</p></div><div class="chart-legend"><span><i class="cell-swatch c1-swatch"></i>C1</span><span><i class="cell-swatch c2-swatch"></i>C2</span><span><i class="cell-swatch c3-swatch"></i>C3</span></div></article>
+          <article class="panel ranking-panel"><div class="panel-heading"><div><h3>Top energy consumers</h3><p>Machine totals in this period</p></div><span class="ranking-icon">↗</span></div><div id="top-energy" class="ranking"><p class="muted">Waiting for report data.</p></div><div class="ranking-divider"></div><h4>Top idle waste</h4><div id="top-waste" class="ranking compact-ranking"><p class="muted">Waiting for report data.</p></div></article>
+        </div>
+        <div id="cell-summary" class="cell-breakdown" aria-label="Cell energy totals"><div class="cell-energy">Loading cell totals…</div></div>
+        <div class="report-columns">
+          <article class="panel report-table-wrap"><div class="panel-heading"><div><h3>Shift and cell totals</h3><p>Energy, idle waste and estimated cost</p></div><span class="table-stamp">INR</span></div><div class="table-scroll"><table><thead><tr><th>Shift date</th><th>Shift</th><th>Cell</th><th>Energy</th><th>Idle waste</th><th>Cost</th></tr></thead><tbody id="report-rows"><tr><td colspan="6" class="table-empty">Run a report to load readings.</td></tr></tbody></table></div></article>
+          <article class="panel"><div class="panel-heading"><div><h3>Tariff split</h3><p>Cost by time of day</p></div><span class="table-stamp">IST</span></div><div id="tariffs" class="tariff-list"></div><div id="energy-sources" class="source-note"></div></article>
+        </div>
+      </section>
+
+      <section id="alerts" class="page-section section-block">
+        <div class="section-title"><div><p class="eyebrow">OPERATOR ACTION</p><h2>Recent alerts &amp; RCA</h2><p class="section-subtitle">Acknowledge an alert and record what happened.</p></div><span id="alert-count" class="count-pill">0</span></div>
+        <div id="alerts-list" class="alert-list"><p class="muted">Loading alerts…</p></div>
+      </section>
+
+      <section id="faults" class="page-section section-block">
+        <div class="section-title"><div><p class="eyebrow">METER HEALTH</p><h2>Fault history</h2><p class="section-subtitle">Invalid samples are visible and excluded from energy calculations.</p></div><span class="section-note">Latest 100 readings</span></div>
+        <article class="panel"><div class="table-scroll"><table><thead><tr><th>Time (IST)</th><th>Meter</th><th>Machine</th><th>Reading</th><th>Reason</th></tr></thead><tbody id="fault-rows"><tr><td colspan="5" class="table-empty">Loading fault history…</td></tr></tbody></table></div></article>
+      </section>
+
+      <details id="ingest" class="ingest-panel"><summary>Gateway replay / manual ingest</summary><p class="muted">Submit a JSON batch to the local ingestion API. Original readings are preserved, including invalid samples.</p><textarea id="payload" rows="4" spellcheck="false">[{"packet_id":"LOCAL-001","meter_id":"EM-01A","ts":"2026-11-10T06:00:00+05:30","kw":0.85,"kwh_total":123.45}]</textarea><div class="ingest-actions"><button id="ingest-button" class="button button-primary" onclick="ingest()">Submit batch</button><code>POST /api/ingest</code></div><pre id="ingest-result" aria-live="polite"></pre></details>
+      <footer><span>Unit-2 Energy Monitor</span><span>Local network · <span id="footer-state">Connecting…</span></span></footer>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

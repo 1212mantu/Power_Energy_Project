@@ -27,6 +27,9 @@ Run tests locally with:
 
 The responsive dashboard includes sidebar navigation; energy and cost totals; all 12 machine cards in cells C1–C3; RUNNING, IDLE, OFFLINE and FAULT labels; shift/cell/tariff charts and tables; top energy users and idle waste; recent alerts with RCA acknowledgement; fault history; report date controls; automatic refresh; and gateway batch ingest. Values come from the FastAPI API and the configured database.
 
+## Verification in this workspace
+
+The existing API test suite completed with 15 passed. The JavaScript syntax check passed. The browser preview loaded the dashboard from localhost, including the machine, alert, fault and report endpoints. Docker was unavailable in this environment, so Compose/PostgreSQL startup was not verified.
 ## Known limitations
 
 The bundled telemetry is a fixed assignment sample, not a live plant feed. Machine activity is inferred from power thresholds and sample freshness. Report energy can be estimated from endpoint power when cumulative counters are missing or reset. Docker Compose/PostgreSQL availability depends on the host environment; this workspace was verified using local SQLite.
@@ -119,3 +122,4 @@ Raw readings are immutable through the application routes, but the database does
 ## Demo video
 
 No recording is included. To complete the assignment hand-in, run the demo profile, record the browser dashboard and terminal output through ingest, alert acknowledgement and report generation, then add the video link here.
+"# Power_Energy_Project" 

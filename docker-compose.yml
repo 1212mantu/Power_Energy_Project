@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-power_monitor}
+      POSTGRES_USER: ${POSTGRES_USER:-monitor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only_change_me}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-monitor} -d ${POSTGRES_DB:-power_monitor}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-monitor}:${POSTGRES_PASSWORD:-local_dev_only_change_me}@db:5432/${POSTGRES_DB:-power_monitor}
+      APP_TIMEZONE: Asia/Kolkata
+      IDLE_ALERT_MINUTES: ${IDLE_ALERT_MINUTES:-15}
+      IDLE_MAX_SAMPLE_GAP_MINUTES: ${IDLE_MAX_SAMPLE_GAP_MINUTES:-10}
+      OVERLOAD_DEBOUNCE_READINGS: ${OVERLOAD_DEBOUNCE_READINGS:-2}
+      OVERLOAD_DEBOUNCE_SECONDS: ${OVERLOAD_DEBOUNCE_SECONDS:-10}
+      STALE_READING_MINUTES: ${STALE_READING_MINUTES:-15}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  demo:
+    build: .
+    command: ["python", "-m", "app.demo"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-monitor}:${POSTGRES_PASSWORD:-local_dev_only_change_me}@db:5432/${POSTGRES_DB:-power_monitor}
+      APP_TIMEZONE: Asia/Kolkata
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+    profiles: ["demo"]
+
+  tests:
+    build: .
+    command: ["pytest", "-q"]
+    environment:
+      DATABASE_URL: sqlite:///./test_power_monitor.db
+      APP_TIMEZONE: Asia/Kolkata
+    profiles: ["test"]
+
+volumes:
+  pgdata:
